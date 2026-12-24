@@ -33,6 +33,7 @@ export const CATEGORIES = [
       { id: 'typography-scale',   name: 'Type Scale System',          icon: 'type',     desc: 'Mathematical font scale generator with Google Fonts' },
       { id: 'font-pairing',       name: 'Font Pairing Studio',        icon: 'type',     desc: 'Google Fonts browser with live pairing preview and variable typography' },
       { id: 'contrast-checker',   name: 'WCAG Contrast Checker',      icon: 'contrast', desc: 'Real-time AA/AAA accessibility compliance and APCA scores' },
+      { id: 'design-projects',    name: 'Design Projects',             icon: 'layers',   desc: 'Save reusable color, type, spacing and radius token systems' },
       { id: 'spacing-calculator', name: 'Spacing System (8pt/4pt)',   icon: 'space',    desc: 'Design token spacing scale generator' },
       { id: 'css-reset',          name: 'CSS Reset Generator',        icon: 'reset',    desc: 'Curated modern CSS resets with customizable rules' }
     ]

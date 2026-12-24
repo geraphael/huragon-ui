@@ -70,6 +70,7 @@ const generatorsMap = {
   'contrast-checker': () => import('./generators/contrast-checker.js'),
   'typography-scale': () => import('./generators/typography-scale.js'),
   'font-pairing': () => import('./generators/font-pairing.js'),
+  'design-projects': () => import('./generators/design-projects.js'),
 
   // Utilities
   'scrollbar-styler': () => import('./generators/scrollbar-styler.js'),

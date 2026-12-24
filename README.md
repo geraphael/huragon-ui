@@ -22,7 +22,7 @@
 Huragon/ui is built for maximum developer speed, visual precision, and zero friction. Follow these steps to generate and export production-ready UI tokens and components:
 
 ### 1. Discover & Select a Generator
-* **Sidebar Navigation**: Browse through **47 specialized generators** organized into 10 structured categories in the collapsible sidebar.
+* **Sidebar Navigation**: Browse through **55 specialized generators** organized into 6 categories in the collapsible sidebar.
 * **Command Palette (`⌘K` / `Ctrl+K`)**: Press `Ctrl+K` (or `⌘K` on Mac) anywhere in the app to open the quick launcher. Type any keyword (e.g. `mesh`, `glass`, `shadow`, `grid`, `navbar`) to jump directly to that tool.
 * **Pinned Tools & Favorites**: Click the star icon next to any generator name to pin it to the top of your sidebar for one-click access.
 
@@ -49,10 +49,15 @@ Huragon/ui is built for maximum developer speed, visual precision, and zero fric
 * Click **Copy** to grab code directly to your clipboard, or click **Download** to save `.css`, `.jsx`, `.html`, or `.json` files.
 * Click the **Full-Bleed Code View** icon (`</>` in the top toolbar) to switch from canvas mode to a focused, distraction-free code workspace.
 
-### 5. Share Your Design
-* Click the **Share** button in the top toolbar to generate a permalink with all parameters encoded into the URL hash. Anyone opening the link will see your exact visual configuration.
+### 5. Save a Design Project
+* Open **Design Projects** to create named design systems with reusable color, font, spacing, and radius tokens.
+* Projects are saved locally in your browser. Import or download a project JSON file to move it between browsers.
+* Switch to the CSS or Tokens code tab to copy or download the project's design tokens.
 
-### 6. Install as an Offline Progressive Web App (PWA)
+### 6. Share Your Design
+* Click the **Share** button in the top toolbar to copy a link to the current generator. The link opens that tool, but does not restore its individual settings.
+
+### 7. Install as an Offline Progressive Web App (PWA)
 * Huragon/ui includes a native Web App Manifest and Service Worker.
 * Click the **Install** button in your browser address bar or desktop app prompt to install Huragon/ui as a standalone desktop or mobile application that works 100% offline.
 
@@ -69,9 +74,9 @@ Huragon/ui is built for maximum developer speed, visual precision, and zero fric
 
 ---
 
-## 🛠️ Suite Architecture (47 Dedicated Generators)
+## 🛠️ Suite Architecture (55 Dedicated Generators)
 
-Huragon/ui unifies 47 specialized CSS and design system generators across 10 structured categories:
+Huragon/ui unifies 55 specialized CSS and design system generators across 6 structured categories:
 
 ### 1. Gradients & Backgrounds
 * **Mesh Gradient** — Multi-point draggable radial mesh gradient canvas.
@@ -129,6 +134,7 @@ Huragon/ui unifies 47 specialized CSS and design system generators across 10 str
 ### 9. Color & Typography
 * **Color Palette Studio** — 11-step Tailwind shade scales (50-950) with OKLCH color space support.
 * **WCAG Contrast Checker** — Real-time AA/AAA compliance analyzer with luminance calculation.
+* **Design Projects** — Save and export reusable color, typography, spacing, and radius token systems.
 * **Type Scale System** — Mathematical musical modular scales (Major Third, Golden Ratio, etc.).
 
 ### 10. CSS Utilities
