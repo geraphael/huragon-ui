@@ -1,7 +1,12 @@
 // Tool: Design Projects
 import { el, qs } from '../utils/dom.js';
-import { copyToClipboard } from '../clipboard.js';
 import { showToast } from '../components/toast.js';
+import {
+  clearActiveDesignProject,
+  getActiveDesignProject,
+  isValidDesignTokens,
+  setActiveDesignProject
+} from '../utils/design-project.js';
 
 export const meta = {
   id: 'design-projects',
@@ -47,11 +52,7 @@ function isValidProject(project) {
       typeof project.name !== 'string' || !project.tokens || typeof project.tokens !== 'object') {
     return false;
   }
-  const tokens = project.tokens;
-  return COLOR_TOKENS.every(([key]) => /^#[0-9a-f]{6}$/i.test(tokens[key])) &&
-    FONTS.includes(tokens.font) &&
-    Number.isFinite(tokens.spacing) && tokens.spacing >= 2 && tokens.spacing <= 16 &&
-    Number.isFinite(tokens.radius) && tokens.radius >= 0 && tokens.radius <= 24;
+  return isValidDesignTokens(project.tokens);
 }
 
 function getSavedProjects() {
@@ -129,6 +130,7 @@ export function mount(container, onCodeChange) {
   };
   let projects = [];
   let storageAvailable = true;
+  let activeProject = getActiveDesignProject();
 
   const preview = el('div', {
     style: {
@@ -144,6 +146,10 @@ export function mount(container, onCodeChange) {
   const status = el('p', {
     style: { color: 'var(--text-muted)', fontSize: '0.75rem', lineHeight: '1.5', margin: '8px 0 0' },
     textContent: 'Projects are stored in this browser. Use the code panel to copy or download CSS and design tokens.'
+  });
+  const activeStatus = el('p', {
+    style: { color: 'var(--text-dim)', fontSize: '0.72rem', margin: '6px 0 0' },
+    textContent: activeProject ? `Applied to Studio: ${activeProject.name}` : 'No project applied to other generators.'
   });
 
   const nameInput = el('input', {
@@ -240,6 +246,18 @@ export function mount(container, onCodeChange) {
     textContent: 'Download JSON',
     onclick: () => downloadProject(project)
   });
+  const applyButton = el('button', {
+    className: 'btn btn-outline',
+    textContent: 'Apply to Studio',
+    style: { width: '100%', marginTop: '8px' },
+    onclick: applyProject
+  });
+  const clearActiveButton = el('button', {
+    className: 'btn btn-ghost',
+    textContent: 'Clear Applied Project',
+    style: { width: '100%', display: activeProject ? 'inline-flex' : 'none' },
+    onclick: clearAppliedProject
+  });
   const importInput = el('input', {
     type: 'file',
     accept: 'application/json,.json',
@@ -260,6 +278,9 @@ export function mount(container, onCodeChange) {
     ]),
     nameInput,
     actions,
+    applyButton,
+    clearActiveButton,
+    activeStatus,
     status,
     el('div', { className: 'control-section-header', style: { marginTop: '20px' } }, [
       el('h4', { className: 'control-section-title', textContent: 'Saved Projects' })
@@ -276,6 +297,33 @@ export function mount(container, onCodeChange) {
     status.textContent = message;
     status.style.color = isError ? 'var(--error)' : 'var(--text-muted)';
     if (isError) console.error(`[Design Projects] ${message}`);
+  }
+
+  function applyProject() {
+    try {
+      activeProject = setActiveDesignProject(project);
+      activeStatus.textContent = `Applied to Studio: ${activeProject.name}`;
+      clearActiveButton.style.display = 'inline-flex';
+      announce('This project will be used in Button Studio, Card Designer, and App Canvas.');
+      showToast('Design project applied to Studio');
+    } catch (error) {
+      console.error('[Design Projects] Failed to apply project:', error);
+      announce('Could not apply this project. Check browser storage availability.', true);
+    }
+  }
+
+  function clearAppliedProject() {
+    try {
+      clearActiveDesignProject();
+      activeProject = null;
+      activeStatus.textContent = 'No project applied to other generators.';
+      clearActiveButton.style.display = 'none';
+      announce('Cleared the applied project.');
+      showToast('Applied design project cleared');
+    } catch (error) {
+      console.error('[Design Projects] Failed to clear the applied project:', error);
+      announce('Could not clear the applied project. Check browser storage availability.', true);
+    }
   }
 
   function updateCode() {
@@ -447,6 +495,12 @@ export function mount(container, onCodeChange) {
     const next = projects.filter(item => item.id !== saved.id);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      if (activeProject && activeProject.id === saved.id) {
+        clearActiveDesignProject();
+        activeProject = null;
+        activeStatus.textContent = 'No project applied to other generators.';
+        clearActiveButton.style.display = 'none';
+      }
       projects = next;
       if (project.id === saved.id) {
         project.id = null;

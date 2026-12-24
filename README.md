@@ -50,7 +50,7 @@ Huragon/ui is built for maximum developer speed, visual precision, and zero fric
 * Click the **Full-Bleed Code View** icon (`</>` in the top toolbar) to switch from canvas mode to a focused, distraction-free code workspace.
 
 ### 5. Save a Design Project
-* Open **Design Projects** to create named design systems with reusable color, font, spacing, and radius tokens.
+* Open **Design Projects** to create named design systems with reusable color, font, spacing, and radius tokens. Apply one to use it in Button Studio, Card Designer, and App Canvas.
 * Projects are saved locally in your browser. Import or download a project JSON file to move it between browsers.
 * Switch to the CSS or Tokens code tab to copy or download the project's design tokens.
 

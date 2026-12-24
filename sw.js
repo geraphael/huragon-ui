@@ -1,5 +1,5 @@
 // Huragon/ui Service Worker - v5.0.0 (HeroUI & shadcn/ui Blocks Studio)
-const CACHE_NAME = 'huragon-ui-v15';
+const CACHE_NAME = 'huragon-ui-v17';
 
 const STATIC_PRECACHE = [
   './',
@@ -27,6 +27,7 @@ const STATIC_PRECACHE = [
   './js/utils/dom.js',
   './js/utils/icons.js',
   './js/utils/chart-math.js',
+  './js/utils/design-project.js',
   './js/generators/overview.js',
   './js/generators/app-canvas.js',
   './js/generators/font-pairing.js',

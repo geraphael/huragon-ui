@@ -1,6 +1,7 @@
 // Tool 5: Button Studio Generator (Interactive button archetypes with ripple, segmented pills & split menu)
 import { el, qs } from '../utils/dom.js';
 import { ICONS } from '../utils/icons.js';
+import { getActiveDesignProject } from '../utils/design-project.js';
 
 export const meta = {
   id: 'button-generator',
@@ -19,10 +20,28 @@ let config = {
   hoverScale: 1.02,
   segmentedActive: 'Daily'
 };
+let projectConfigRestore = null;
 
 export function mount(container, onCodeChange) {
   const previewStage = qs('#preview-stage');
   const controlsStage = qs('#controls-scroll');
+  const designProject = getActiveDesignProject();
+
+  if (designProject) {
+    if (!projectConfigRestore) {
+      projectConfigRestore = {
+        radius: config.radius,
+        paddingX: config.paddingX,
+        paddingY: config.paddingY
+      };
+    }
+    config.radius = designProject.tokens.radius;
+    config.paddingX = Math.min(36, Math.max(8, designProject.tokens.spacing * 2));
+    config.paddingY = Math.min(18, Math.max(4, designProject.tokens.spacing));
+  } else if (projectConfigRestore) {
+    Object.assign(config, projectConfigRestore);
+    projectConfigRestore = null;
+  }
 
   previewStage.innerHTML = '';
 
@@ -49,6 +68,19 @@ export function mount(container, onCodeChange) {
       position: 'relative'
     }
   });
+  if (designProject) {
+    [
+      ['--text-main', designProject.tokens.primary],
+      ['--text-primary', designProject.tokens.primary],
+      ['--bg-app', designProject.tokens.text],
+      ['--bg-card', designProject.tokens.surface],
+      ['--bg-input', designProject.tokens.background],
+      ['--border', designProject.tokens.secondary],
+      ['--text-muted', designProject.tokens.muted],
+      ['--text-dim', designProject.tokens.muted]
+    ].forEach(([name, value]) => mountContainer.style.setProperty(name, value));
+    mountContainer.style.fontFamily = designProject.tokens.font;
+  }
 
   centerStage.appendChild(mountContainer);
 
@@ -131,6 +163,11 @@ export function mount(container, onCodeChange) {
           fontWeight: config.fontWeight
         }
       });
+      if (designProject && v.name !== 'Light') {
+        b.style.backgroundColor = v.name === 'Flat' ? `${designProject.tokens.accent}22` : designProject.tokens.primary;
+        b.style.color = v.name === 'Flat' ? designProject.tokens.accent : designProject.tokens.text;
+        b.style.borderColor = v.name === 'Bordered' ? designProject.tokens.primary : 'transparent';
+      }
 
       if (v.name === 'Loading') {
         b.innerHTML = `<span style="width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:btnSpin 0.75s linear infinite; display:inline-block;"></span> <span>Saving...</span>`;
@@ -175,9 +212,9 @@ export function mount(container, onCodeChange) {
     });
 
     if (config.variant === 'primary') {
-      btn.style.background = 'var(--text-main)';
-      btn.style.color = 'var(--bg-app)';
-      btn.style.borderColor = 'var(--text-main)';
+      btn.style.background = designProject ? designProject.tokens.primary : 'var(--text-main)';
+      btn.style.color = designProject ? designProject.tokens.text : 'var(--bg-app)';
+      btn.style.borderColor = designProject ? designProject.tokens.primary : 'var(--text-main)';
     } else if (config.variant === 'secondary') {
       btn.style.background = 'var(--bg-card)';
       btn.style.color = 'var(--text-main)';
@@ -225,6 +262,9 @@ export function mount(container, onCodeChange) {
     items.forEach(it => {
       const pill = el('button', {
         className: `segmented-pill-btn ${config.segmentedActive === it ? 'active' : ''}`,
+        style: designProject && config.segmentedActive === it
+          ? { backgroundColor: designProject.tokens.primary, color: designProject.tokens.text }
+          : {},
         textContent: it,
         onclick: () => {
           config.segmentedActive = it;
@@ -358,6 +398,30 @@ export function mount(container, onCodeChange) {
   function updateCode() {
     let css = '';
     let tailwind = '';
+    const projectVariables = designProject ? `:root {
+  --project-primary: ${designProject.tokens.primary};
+  --project-surface: ${designProject.tokens.surface};
+  --project-background: ${designProject.tokens.background};
+  --project-text: ${designProject.tokens.text};
+  --project-muted: ${designProject.tokens.muted};
+  --project-accent: ${designProject.tokens.accent};
+  --project-font: ${designProject.tokens.font};
+  --project-spacing: ${designProject.tokens.spacing}px;
+  --project-radius: ${designProject.tokens.radius}px;
+  --text-main: ${designProject.tokens.primary};
+  --text-primary: ${designProject.tokens.primary};
+  --bg-app: ${designProject.tokens.text};
+  --bg-card: ${designProject.tokens.surface};
+  --bg-input: ${designProject.tokens.background};
+  --border: ${designProject.tokens.secondary};
+  --text-muted: ${designProject.tokens.muted};
+  --text-dim: ${designProject.tokens.muted};
+}
+
+` : '';
+    const primaryClasses = designProject
+      ? `bg-[${designProject.tokens.primary}] text-[${designProject.tokens.text}]`
+      : 'bg-zinc-100 text-zinc-900';
 
     if (config.type === 'action') {
       css = `/* Huragon/ui — Interactive Action Button */
@@ -370,6 +434,7 @@ export function mount(container, onCodeChange) {
   font-size: ${config.fontSize}px;
   font-weight: ${config.fontWeight};
   border-radius: ${config.radius}px;
+  ${designProject ? 'background: var(--project-primary); color: var(--project-text); border: 1px solid var(--project-primary); font-family: var(--project-font);' : ''}
   cursor: pointer;
   transition: all 0.15s ease;
   user-select: none;
@@ -382,7 +447,7 @@ export function mount(container, onCodeChange) {
 .ui-button:active {
   transform: scale(0.97);
 }`;
-      tailwind = `<button class="inline-flex items-center gap-2 px-[${config.paddingX}px] py-[${config.paddingY}px] text-[${config.fontSize}px] font-[${config.fontWeight}] rounded-[${config.radius}px] bg-zinc-100 text-zinc-900 transition-all hover:scale-[${config.hoverScale}] active:scale-95">
+      tailwind = `<button class="inline-flex items-center gap-2 px-[${config.paddingX}px] py-[${config.paddingY}px] text-[${config.fontSize}px] font-[${config.fontWeight}] rounded-[${config.radius}px] ${primaryClasses} transition-all hover:scale-[${config.hoverScale}] active:scale-95"${designProject ? ` style="font-family: ${designProject.tokens.font};"` : ''}>
   ${config.label}
 </button>`;
     } else if (config.type === 'segmented') {
@@ -458,7 +523,7 @@ export function mount(container, onCodeChange) {
 </button>`;
     }
 
-    onCodeChange({ css, tailwind });
+    onCodeChange({ css: projectVariables + css, tailwind });
   }
 
   function renderControls() {

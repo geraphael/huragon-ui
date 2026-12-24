@@ -2,6 +2,7 @@
 import { el, qs } from '../utils/dom.js';
 import { ICONS } from '../utils/icons.js';
 import { copyToClipboard } from '../clipboard.js';
+import { getActiveDesignProject } from '../utils/design-project.js';
 
 export const meta = {
   id: 'card-designer',
@@ -15,6 +16,7 @@ let config = {
   hoverLift: true,
   borderGlow: false
 };
+let projectConfigRestore = null;
 
 const recoveryCodes = [
   '330231528', '928469218',
@@ -26,6 +28,21 @@ const recoveryCodes = [
 export function mount(container, onCodeChange) {
   const previewStage = qs('#preview-stage');
   const controlsStage = qs('#controls-scroll');
+  const designProject = getActiveDesignProject();
+
+  if (designProject) {
+    if (!projectConfigRestore) {
+      projectConfigRestore = {
+        radius: config.radius,
+        padding: config.padding
+      };
+    }
+    config.radius = designProject.tokens.radius;
+    config.padding = Math.min(36, Math.max(12, designProject.tokens.spacing * 2));
+  } else if (projectConfigRestore) {
+    Object.assign(config, projectConfigRestore);
+    projectConfigRestore = null;
+  }
 
   previewStage.innerHTML = '';
 
@@ -44,6 +61,7 @@ export function mount(container, onCodeChange) {
 
   const cardWrapper = el('div', {
     id: 'designer-card-el',
+    className: 'ui-card',
     style: {
       width: '100%',
       maxWidth: config.preset === 'security' ? '460px' : config.preset === 'ticket' ? '360px' : '390px',
@@ -56,6 +74,25 @@ export function mount(container, onCodeChange) {
       position: 'relative'
     }
   });
+  if (designProject) {
+    const tokens = designProject.tokens;
+    [
+      ['--bg-card', tokens.surface],
+      ['--bg-app', tokens.background],
+      ['--border', tokens.secondary],
+      ['--border-strong', tokens.secondary],
+      ['--text-main', tokens.text],
+      ['--text-primary', tokens.text],
+      ['--text-secondary', tokens.secondary],
+      ['--text-muted', tokens.muted],
+      ['--text-dim', tokens.muted],
+      ['--success', tokens.accent],
+      ['--project-primary', tokens.primary],
+      ['--project-background', tokens.background],
+      ['--project-font', tokens.font]
+    ].forEach(([name, value]) => cardWrapper.style.setProperty(name, value));
+    cardWrapper.style.fontFamily = tokens.font;
+  }
 
   centerStage.appendChild(cardWrapper);
   previewStage.appendChild(centerStage);
@@ -97,6 +134,14 @@ export function mount(container, onCodeChange) {
       renderTemplatePreset(cardWrapper);
     } else if (config.preset === 'error') {
       renderErrorPreset(cardWrapper);
+    }
+
+    if (designProject) {
+      cardWrapper.querySelectorAll('.btn-primary, .btn-solid').forEach(button => {
+        button.style.backgroundColor = designProject.tokens.primary;
+        button.style.borderColor = designProject.tokens.primary;
+        button.style.color = designProject.tokens.background;
+      });
     }
 
     updateCode();
@@ -468,8 +513,22 @@ export function mount(container, onCodeChange) {
   }
 
   function updateCode() {
+    const projectCss = designProject ? `  --bg-card: ${designProject.tokens.surface};
+  --bg-app: ${designProject.tokens.background};
+  --border: ${designProject.tokens.secondary};
+  --border-strong: ${designProject.tokens.secondary};
+  --text-main: ${designProject.tokens.text};
+  --text-primary: ${designProject.tokens.text};
+  --text-secondary: ${designProject.tokens.secondary};
+  --text-muted: ${designProject.tokens.muted};
+  --text-dim: ${designProject.tokens.muted};
+  --success: ${designProject.tokens.accent};
+  --project-primary: ${designProject.tokens.primary};
+  --project-background: ${designProject.tokens.background};
+  --project-font: ${designProject.tokens.font};\n` : '';
     const css = `/* Huragon/ui — Interactive ${config.preset.toUpperCase()} Card */
 .ui-card {
+${projectCss}  font-family: ${designProject ? 'var(--project-font)' : 'inherit'};
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: ${config.radius}px;
@@ -482,9 +541,19 @@ ${config.hoverLift ? `.ui-card:hover {
   transform: translateY(-3px);
   border-color: var(--border-strong);
   box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.35);
+}` : ''}${designProject ? `
+
+.ui-card .btn-primary,
+.ui-card .btn-solid {
+  background: var(--project-primary);
+  border-color: var(--project-primary);
+  color: var(--project-background);
 }` : ''}`;
 
-    const tailwind = `<div class="bg-zinc-900 border border-zinc-800 rounded-[${config.radius}px] p-[${config.padding}px] text-zinc-100 ${config.hoverLift ? 'transition-all hover:-translate-y-1 hover:border-zinc-700 hover:shadow-xl' : ''}">
+    const themeClasses = designProject
+      ? `bg-[${designProject.tokens.surface}] border-[${designProject.tokens.secondary}] text-[${designProject.tokens.text}]`
+      : 'bg-zinc-900 border-zinc-800 text-zinc-100';
+    const tailwind = `<div class="${themeClasses} rounded-[${config.radius}px] p-[${config.padding}px] ${config.hoverLift ? 'transition-all hover:-translate-y-1 hover:border-zinc-700 hover:shadow-xl' : ''}"${designProject ? ` style="font-family: ${designProject.tokens.font};"` : ''}>
   <!-- Card Content for ${config.preset} -->
 </div>`;
 

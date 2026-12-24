@@ -15,6 +15,7 @@ import {
   formatCurrency
 } from '../utils/chart-math.js';
 import { highlightCSS } from '../highlight.js';
+import { getActiveDesignProject } from '../utils/design-project.js';
 
 export const meta = {
   id: 'app-canvas',
@@ -39,6 +40,7 @@ let canvasConfig = {
   searchQuery: '',
   selectedCategory: 'all'
 };
+let projectConfigRestore = null;
 
 // Product data table rows
 let products = [
@@ -80,12 +82,28 @@ const CHART_TIMEFRAMES = {
 export function mount(container, onCodeChange) {
   const previewStage = qs('#preview-stage');
   const controlsStage = qs('#controls-scroll');
+  const designProject = getActiveDesignProject();
+
+  if (designProject) {
+    if (!projectConfigRestore) {
+      projectConfigRestore = {
+        accent: canvasConfig.accent,
+        radius: canvasConfig.radius
+      };
+    }
+    canvasConfig.accent = 'project';
+    canvasConfig.radius = designProject.tokens.radius;
+  } else if (projectConfigRestore) {
+    Object.assign(canvasConfig, projectConfigRestore);
+    projectConfigRestore = null;
+  }
 
   previewStage.innerHTML = '';
 
   // Main canvas wrapper with optional ambient gradient backdrop
   const canvasWrapper = el('div', {
     id: 'composite-app-canvas',
+    className: 'huragon-canvas',
     style: {
       position: 'relative',
       width: '100%',
@@ -94,10 +112,27 @@ export function mount(container, onCodeChange) {
       padding: '24px 16px 80px',
       display: 'flex',
       flexDirection: 'column',
-      gap: '20px',
+      gap: designProject ? `${designProject.tokens.spacing * 2}px` : '20px',
+      fontFamily: designProject ? designProject.tokens.font : '',
       transition: 'all 0.3s ease'
     }
   });
+  if (designProject) {
+    [
+      ['--surface-1', designProject.tokens.surface],
+      ['--surface-2', designProject.tokens.surface],
+      ['--bg-app', designProject.tokens.background],
+      ['--bg-primary', designProject.tokens.background],
+      ['--text-primary', designProject.tokens.text],
+      ['--text-secondary', designProject.tokens.secondary],
+      ['--text-muted', designProject.tokens.muted],
+      ['--text-dim', designProject.tokens.muted],
+      ['--border', designProject.tokens.secondary],
+      ['--success', designProject.tokens.accent],
+      ['--canvas-primary', designProject.tokens.primary],
+      ['--canvas-text', designProject.tokens.text]
+    ].forEach(([name, value]) => canvasWrapper.style.setProperty(name, value));
+  }
 
   previewStage.appendChild(canvasWrapper);
 
@@ -229,7 +264,8 @@ export function mount(container, onCodeChange) {
           createAccentBtn('indigo', 'Indigo'),
           createAccentBtn('emerald', 'Emerald'),
           createAccentBtn('rose', 'Rose'),
-          createAccentBtn('amber', 'Amber')
+          createAccentBtn('amber', 'Amber'),
+          ...(designProject ? [createAccentBtn('project', 'Project')] : [])
         ])
       ])
     ]);
@@ -684,6 +720,11 @@ export function mount(container, onCodeChange) {
         </div>
       </section>
     `;
+    if (designProject) {
+      wrapper.prepend(el('style', {
+        textContent: `#composite-app-canvas .btn-primary, #composite-app-canvas .btn-solid, #composite-app-canvas .btn-outline { background: ${designProject.tokens.primary}; border-color: ${designProject.tokens.primary}; color: ${designProject.tokens.text}; }`
+      }));
+    }
 
     // Bind event handlers
     const customizeBtn = qs('#canvas-customize-btn');
@@ -873,6 +914,7 @@ export function mount(container, onCodeChange) {
 
   function getAccentHex(key) {
     switch (key) {
+      case 'project': return designProject ? designProject.tokens.accent : 'var(--text-primary)';
       case 'indigo': return '#6366f1';
       case 'emerald': return '#10b981';
       case 'rose': return '#f43f5e';
@@ -940,11 +982,39 @@ export function mount(container, onCodeChange) {
     const css = `/* ── Huragon/UI Combined ${aes.toUpperCase()} Application Bundle ── */
 :root {
   --canvas-accent: ${accentHex};
+  --canvas-primary: ${designProject ? designProject.tokens.primary : accentHex};
+  --canvas-text: ${designProject ? designProject.tokens.text : 'var(--text-primary)'};
   --canvas-radius: ${rad};
   --canvas-blur: ${config.blur}px;
+  --canvas-font-family: ${designProject ? designProject.tokens.font : 'inherit'};
+  --canvas-spacing-unit: ${designProject ? `${designProject.tokens.spacing}px` : '8px'};
+  ${designProject ? `--surface-1: ${designProject.tokens.surface};
+  --surface-2: ${designProject.tokens.surface};
+  --bg-app: ${designProject.tokens.background};
+  --bg-primary: ${designProject.tokens.background};
+  --text-primary: ${designProject.tokens.text};
+  --text-secondary: ${designProject.tokens.secondary};
+  --text-muted: ${designProject.tokens.muted};
+  --text-dim: ${designProject.tokens.muted};
+  --border: ${designProject.tokens.secondary};
+  --success: ${designProject.tokens.accent};` : ''}
 }
 
 ${aestheticCssRules}
+
+.huragon-canvas {
+  ${designProject ? 'display: flex; flex-direction: column; gap: calc(var(--canvas-spacing-unit) * 2);' : ''}
+  font-family: var(--canvas-font-family);
+}
+${designProject ? `
+.huragon-canvas .btn-primary,
+.huragon-canvas .btn-solid,
+.huragon-canvas .btn-outline {
+  background: var(--canvas-primary);
+  border-color: var(--canvas-primary);
+  color: var(--canvas-text);
+}
+` : ''}
 
 /* Dynamic Island Application Navigation */
 .app-nav {
@@ -952,13 +1022,14 @@ ${aestheticCssRules}
   align-items: center;
   justify-content: space-between;
   padding: 12px 20px;
+  font-family: var(--canvas-font-family);
 }
 
 /* Metric KPI 4-Card Grid */
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
+  gap: ${designProject ? 'calc(var(--canvas-spacing-unit) * 2)' : '16px'};
 }
 
 .kpi-card {
@@ -1017,13 +1088,16 @@ ${aestheticCssRules}
   border: 1px solid var(--success-border);
 }`;
 
+    const tailwindSurface = designProject ? `bg-[${designProject.tokens.surface}]` : 'bg-zinc-900';
+    const tailwindText = designProject ? `text-[${designProject.tokens.text}]` : 'text-zinc-100';
+    const tailwindBorder = designProject ? `border-[${designProject.tokens.secondary}]` : 'border-zinc-800';
     const tailwind = `<!-- Combined Application Layout (${aes} Paradigm) -->
-<div class="max-w-6xl mx-auto p-6 space-y-6">
+<div class="huragon-canvas max-w-6xl mx-auto p-6"${designProject ? ` style="font-family: ${designProject.tokens.font}; gap: ${designProject.tokens.spacing * 2}px;"` : ''}>
   <!-- Nav Bar -->
-  <header class="flex items-center justify-between p-3 rounded-[${rad}] bg-zinc-900/80 border border-zinc-800 backdrop-blur-md shadow-sm">
+  <header class="flex items-center justify-between p-3 rounded-[${rad}] ${tailwindSurface} ${tailwindBorder} backdrop-blur-md shadow-sm">
     <div class="flex items-center space-x-3">
-      <div class="w-7 h-7 rounded bg-zinc-100 text-zinc-950 font-bold flex items-center justify-center text-xs">H</div>
-      <span class="text-sm font-bold text-zinc-100">Acme Commerce (${aes})</span>
+      <div class="w-7 h-7 rounded bg-[${accentHex}] ${tailwindText} font-bold flex items-center justify-center text-xs">H</div>
+      <span class="text-sm font-bold ${tailwindText}">Acme Commerce (${aes})</span>
     </div>
     <div class="flex items-center space-x-2">
       <button class="px-3 py-1.5 text-xs font-semibold rounded-full border border-zinc-700 bg-zinc-800 text-zinc-200">Settings</button>
@@ -1032,9 +1106,9 @@ ${aestheticCssRules}
 
   <!-- Metric Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <div class="p-5 rounded-[${rad}] bg-zinc-900 border border-zinc-800 shadow-sm space-y-2">
+    <div class="p-5 rounded-[${rad}] ${tailwindSurface} ${tailwindBorder} shadow-sm space-y-2">
       <div class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Gross Revenue</div>
-      <div class="text-2xl font-bold text-zinc-100 tracking-tight">${config.currency}${config.revenueAmount.toLocaleString('en-US')}</div>
+      <div class="text-2xl font-bold ${tailwindText} tracking-tight">${config.currency}${config.revenueAmount.toLocaleString('en-US')}</div>
       <div class="text-xs text-emerald-500 font-medium">+20.1% vs previous period</div>
     </div>
   </div>
@@ -1048,20 +1122,20 @@ export default function AppCanvasScreen() {
   const [revenue, setRevenue] = useState(${config.revenueAmount});
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6 font-sans">
+    <div className="huragon-canvas max-w-6xl mx-auto p-6"${designProject ? ` style={{ fontFamily: '${designProject.tokens.font}', gap: '${designProject.tokens.spacing * 2}px' }}` : ''}>
       {/* Header */}
-      <header className="flex items-center justify-between p-3 rounded-[${rad}] bg-zinc-900/80 border border-zinc-800 shadow-sm backdrop-blur-md">
+      <header className="flex items-center justify-between p-3 rounded-[${rad}] ${tailwindSurface} ${tailwindBorder} shadow-sm backdrop-blur-md">
         <div className="flex items-center space-x-3">
-          <div className="w-7 h-7 rounded bg-zinc-100 text-zinc-950 font-bold flex items-center justify-center text-xs">H</div>
-          <span className="text-sm font-bold text-zinc-100">Acme Commerce (${aes})</span>
+          <div className="w-7 h-7 rounded bg-[${accentHex}] ${tailwindText} font-bold flex items-center justify-center text-xs">H</div>
+          <span className="text-sm font-bold ${tailwindText}">Acme Commerce (${aes})</span>
         </div>
       </header>
 
       {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-[${rad}] bg-zinc-900 border border-zinc-800 shadow-sm">
+        <div className="p-5 rounded-[${rad}] ${tailwindSurface} ${tailwindBorder} shadow-sm">
           <div className="text-xs font-medium text-zinc-400 uppercase">Gross Revenue</div>
-          <div className="text-2xl font-bold text-zinc-100 mt-1">{currency}{revenue.toLocaleString()}</div>
+          <div className="text-2xl font-bold ${tailwindText} mt-1">{currency}{revenue.toLocaleString()}</div>
           <div className="text-xs text-emerald-500 mt-1 font-medium">+20.1% vs previous period</div>
         </div>
       </div>
@@ -1075,6 +1149,14 @@ export default function AppCanvasScreen() {
         "aesthetic": { "value": aes, "type": "string" },
         "accent": { "value": accentHex, "type": "color" },
         "radius": { "value": rad, "type": "dimension" },
+        ...(designProject ? {
+          "font-family": { "value": designProject.tokens.font, "type": "fontFamily" },
+          "spacing-unit": { "value": `${designProject.tokens.spacing}px`, "type": "dimension" },
+          "color-primary": { "value": designProject.tokens.primary, "type": "color" },
+          "color-surface": { "value": designProject.tokens.surface, "type": "color" },
+          "color-background": { "value": designProject.tokens.background, "type": "color" },
+          "color-text": { "value": designProject.tokens.text, "type": "color" }
+        } : {}),
         "blur": { "value": `${config.blur}px`, "type": "dimension" },
         "currency": { "value": config.currency, "type": "string" },
         "revenue": { "value": `${config.currency}${config.revenueAmount}`, "type": "string" },
@@ -1186,6 +1268,7 @@ export default function AppCanvasScreen() {
                 <button class="modal-accent-btn ${canvasConfig.accent === 'emerald' ? 'active' : ''}" data-color="emerald" style="padding:7px 0; border-radius:6px; font-size:0.72rem; border:1px solid var(--border); background:${canvasConfig.accent === 'emerald' ? 'var(--success)' : 'var(--surface-2)'}; color:${canvasConfig.accent === 'emerald' ? '#fff' : 'var(--text-primary)'}; font-weight:600; cursor:pointer;">Emerald</button>
                 <button class="modal-accent-btn ${canvasConfig.accent === 'rose' ? 'active' : ''}" data-color="rose" style="padding:7px 0; border-radius:6px; font-size:0.72rem; border:1px solid var(--border); background:${canvasConfig.accent === 'rose' ? 'var(--error)' : 'var(--surface-2)'}; color:${canvasConfig.accent === 'rose' ? '#fff' : 'var(--text-primary)'}; font-weight:600; cursor:pointer;">Rose</button>
                 <button class="modal-accent-btn ${canvasConfig.accent === 'amber' ? 'active' : ''}" data-color="amber" style="padding:7px 0; border-radius:6px; font-size:0.72rem; border:1px solid var(--border); background:${canvasConfig.accent === 'amber' ? 'var(--warning)' : 'var(--surface-2)'}; color:${canvasConfig.accent === 'amber' ? '#fff' : 'var(--text-primary)'}; font-weight:600; cursor:pointer;">Amber</button>
+                ${designProject ? `<button class="modal-accent-btn ${canvasConfig.accent === 'project' ? 'active' : ''}" data-color="project" style="padding:7px 0; border-radius:6px; font-size:0.72rem; border:1px solid var(--border); background:${canvasConfig.accent === 'project' ? designProject.tokens.accent : 'var(--surface-2)'}; color:${canvasConfig.accent === 'project' ? designProject.tokens.text : 'var(--text-primary)'}; font-weight:600; cursor:pointer;">Project</button>` : ''}
               </div>
             </div>
 
